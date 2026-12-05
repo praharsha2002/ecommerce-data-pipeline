@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# EC-1
+.venv/
+.env
+data/raw/
