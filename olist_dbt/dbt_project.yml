@@ -1,3 +1,4 @@
+
 name: olist_dbt
 version: "1.0.0"
 profile: olist_dbt
@@ -11,3 +12,6 @@ models:
     staging:
       +schema: staging          # build in the warehouse's staging schema
       +materialized: view       # a saved query: always fresh, uses no storage
+    marts:
+      +schema: marts            # build in the warehouse's marts schema
+      +materialized: table      # stored results: fast for dashboards

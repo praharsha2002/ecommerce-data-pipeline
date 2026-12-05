@@ -1,0 +1,80 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: "One row per calendar day, Sep 2016 - Dec 2018."
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+
+  - name: dim_customer
+    description: "One row per real customer (customer_unique_id), with order history."
+    columns:
+      - name: customer_key
+        data_tests: [unique, not_null]
+      - name: total_orders
+        data_tests: [not_null]
+
+  - name: dim_product
+    description: "One row per product, with English category."
+    columns:
+      - name: product_key
+        data_tests: [unique, not_null]
+
+  - name: dim_seller
+    description: "One row per seller, with coordinates where the zip code is known."
+    columns:
+      - name: seller_key
+        data_tests: [unique, not_null]
+
+  - name: fact_orders
+    description: "One row per order: money, delivery and review measures."
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: purchase_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+  - name: fact_order_items
+    description: "One row per item sold."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [order_id, order_item_id]
+    columns:
+      - name: product_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: seller_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_seller')
+                field: seller_key
+      - name: customer_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: purchase_date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
