@@ -1,0 +1,66 @@
+# EC-2: local data platform = Airflow + 2 PostgreSQL databases
+# Start:  docker compose up -d      Stop: docker compose down
+
+x-postgres-health: &pg-health
+  interval: 5s
+  timeout: 5s
+  retries: 10
+
+services:
+
+  # 1) The WAREHOUSE: where the Olist data will live (raw -> staging -> marts)
+  warehouse:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: olist
+      POSTGRES_USER: ${WAREHOUSE_USER}
+      POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD}
+    ports:
+      - "5433:5432"                       # laptop port 5433 -> container port 5432
+    volumes:
+      - warehouse-data:/var/lib/postgresql/data
+      - ./sql/init:/docker-entrypoint-initdb.d:ro   # runs once, on first start
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${WAREHOUSE_USER} -d olist"]
+      <<: *pg-health
+
+  # 2) Airflow's own database: remembers DAG runs, task states, logs metadata
+  airflow-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+    volumes:
+      - airflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      <<: *pg-health
+
+  # 3) Airflow itself: scheduler + web UI + DAG processor in one container
+  airflow:
+    image: apache/airflow:3.3.2
+    command: standalone
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+      warehouse:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@airflow-db:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"   # local only: no login screen
+      AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
+      AIRFLOW_CONN_WAREHOUSE: postgresql://${WAREHOUSE_USER}:${WAREHOUSE_PASSWORD}@warehouse:5432/olist
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./logs:/opt/airflow/logs
+      - ./data/raw:/opt/airflow/data/raw:ro   # read-only: raw data is never edited
+
+volumes:
+  warehouse-data:
+  airflow-db-data:
