@@ -1,0 +1,13 @@
+# How dbt connects to the warehouse. No passwords here: they come from .env
+olist_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      port: 5433
+      dbname: olist
+      user: "{{ env_var('WAREHOUSE_USER') }}"
+      password: "{{ env_var('WAREHOUSE_PASSWORD') }}"
+      schema: staging
+      threads: 4

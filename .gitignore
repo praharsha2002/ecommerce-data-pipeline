@@ -226,3 +226,6 @@ __marimo__/
 .env
 data/raw/
 logs/
+# dbt
+target/
+dbt_packages/
