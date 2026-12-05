@@ -229,3 +229,4 @@ logs/
 # dbt
 target/
 dbt_packages/
+.user.yml
