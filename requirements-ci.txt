@@ -1,0 +1,4 @@
+# Minimal, Linux-friendly dependencies for GitHub Actions (requirements.txt is a full Windows freeze)
+dbt-core==1.11.17
+dbt-postgres==1.11.0
+pandas==3.0.5
