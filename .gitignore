@@ -230,3 +230,4 @@ logs/
 target/
 dbt_packages/
 .user.yml
+data/lake/
